@@ -11,6 +11,10 @@
         <span>公报编号</span>
         <input v-model="query" required />
       </label>
+      <label class="filter-item">
+        <span>办理人</span>
+        <input v-model="operator" placeholder="默认取登记经手编辑" />
+      </label>
       <button class="btn" type="submit">查找公报</button>
     </form>
     <p class="workflow-message" role="status">{{ message }}</p>
@@ -51,6 +55,19 @@
           </ul>
           <RouterLink to="/publish">打开发布登记</RouterLink>
         </section>
+        <section class="workflow-stage" aria-label="办理记录">
+          <h4>办理记录</h4>
+          <p v-if="!result.attempts.length">暂无该公报的办理记录</p>
+          <ul v-else>
+            <li
+              v-for="attempt in result.attempts"
+              :key="attempt.id"
+              :class="attempt.result === '拒办' ? 'attempt-reject' : 'attempt-done'"
+            >
+              第{{ attempt.seq }}次 · {{ attempt.result }} · {{ attempt.operator }} · {{ attempt.time }} · {{ attempt.reason }}
+            </li>
+          </ul>
+        </section>
         <section class="workflow-stage" aria-label="归档管理">
           <h4>归档管理</h4>
           <p v-if="!result.archive.length">暂无该公报的归档登记</p>
@@ -68,10 +85,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { lookupPublication, runPublicationOperation, type WorkflowOperation } from '@/domain/publication-workflow'
 
+const route = useRoute()
 const query = ref('')
+const operator = ref('')
 const result = ref<ReturnType<typeof lookupPublication>>()
 const message = ref('')
 
@@ -89,10 +109,18 @@ function canOperate(status: string) {
 function execute(operation: WorkflowOperation, rowId: number) {
   if (!result.value) return
   const code = result.value.code
-  const outcome = runPublicationOperation(code, operation, rowId)
+  const outcome = runPublicationOperation(code, operation, rowId, { operator: operator.value })
   result.value = lookupPublication(code)
   message.value = outcome.message
 }
+
+onMounted(() => {
+  const code = String(route.query.code ?? '').trim()
+  if (code) {
+    query.value = code
+    search()
+  }
+})
 </script>
 
 <style scoped>
@@ -116,5 +144,11 @@ function execute(operation: WorkflowOperation, rowId: number) {
 }
 .workflow-message {
   min-height: 1.5em;
+}
+.attempt-reject {
+  color: #b42318;
+}
+.attempt-done {
+  color: #15803d;
 }
 </style>

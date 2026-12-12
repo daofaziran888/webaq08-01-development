@@ -37,6 +37,13 @@
       </div>
     </details>
 
+    <!-- 交接单续办入口：从交接单继续签发、继续发布，并按原交接单列出拒办和办结结果 -->
+    <HandoverContinuationPanel
+      v-if="meta.key === 'handover'"
+      :slips="rows"
+      @acted="reload"
+    />
+
     <p class="status-legend">
       <span v-for="item in statusSummary" :key="item.status" class="legend-item">
         {{ item.status }}：{{ item.count }}
@@ -130,7 +137,9 @@ import {
   getCrossModuleDashboard,
   syncArchiveCopiesFromDistribution,
   monthlyStatistics,
+  handoverSummary,
 } from '@/domain/cross-module'
+import HandoverContinuationPanel from './HandoverContinuationPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -253,10 +262,11 @@ const crossState = computed<CrossItem[]>(() => {
   }
 
   if (key === 'handover') {
+    const summary = handoverSummary()
     items.push({
       key: 'handover-summary',
       label: '待处理汇总',
-      value: '汇总所有待处理文稿、审签、校对与发布登记',
+      value: `待处理文稿 ${summary.pendingArticles.length}、审签 ${summary.pendingApprovals.length}、校对 ${summary.pendingProofings.length}、发布登记 ${summary.pendingPublishes.length}，确认交接后可在下方交接续办中继续签发与发布`,
       severity: 'info',
     })
   }
